@@ -32,7 +32,6 @@ idea ── af-brainstorm ──▶ backlog/k3f9-….md ── af-work ──▶
 ```
 README.md            what the product is, how to run it, links to docs/
 AGENTS.md            agent rules for this project + project settings
-CLAUDE.md            @AGENTS.md
 docs/product/        detailed product behaviour, business rules (when needed)
 docs/architecture/   README (overview, contents), c4/ (LikeC4 model + generated diagrams),
                      data-model.md, decisions.md

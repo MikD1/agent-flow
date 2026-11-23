@@ -69,6 +69,10 @@ Each part works on its own.
   - PlantUML: GitHub doesn't render it;
   - our own generator: LikeC4 already is one.
 
+### Agent instructions
+- AGENTS.md is the single instruction file. Codex and most agents read it, and Claude Code (v2.1.277+) reads it when there is no CLAUDE.md.
+- af-setup doesn't create a CLAUDE.md. If a project already has one, its rules move into AGENTS.md, and the CLAUDE.md is deleted or starts with `@AGENTS.md`. Otherwise Claude Code would ignore AGENTS.md.
+
 ### Language
 - Agents write every artifact in English by default: code, comments, docs, backlog tasks, commit messages. They talk to the developer in the language of the request.
 - The developer can change either one explicitly, per request or with `Artifacts language` in the project's AGENTS.md.

@@ -10,7 +10,6 @@ Brings a repository to the agent-flow layout:
 ```
 README.md            what the product is (a few lines), how to run it, links to docs/
 AGENTS.md            agent rules for this project (the agent-flow block) and project settings
-CLAUDE.md            "@AGENTS.md", so Claude Code reads the same rules
 docs/product/        detailed product behaviour and business rules; only when README isn't enough
 docs/architecture/   overview, C4 model, data model, decisions (af-architecture)
 docs/operations/     environments, deploy, configuration and secrets, backups, monitoring
@@ -39,7 +38,7 @@ Which flow to use: a **new repository** has no code and no docs yet (at most a s
 1. **Analyze.** Look at README and other docs, notes and wikis in the repo, AGENTS.md, CLAUDE.md and other agent rules, TODO files and task lists, the code structure, the database schema, and deploy and CI configs.
 2. **Propose a plan** as a short table with one row per file: path, action (create, update, move or delete), and where the content comes from. Rules:
    - Information is moved, never lost. For every file to delete, say where its content goes.
-   - Existing agent rules are merged into AGENTS.md. CLAUDE.md becomes `@AGENTS.md` plus any Claude-only notes.
+   - Existing agent rules are merged into AGENTS.md. Claude Code reads AGENTS.md by itself only while there is no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`. So delete a CLAUDE.md that has nothing Claude-only left, or start it with `@AGENTS.md`.
    - Existing task lists can become backlog tasks. Propose it; don't assume it.
    - Don't touch code.
 3. **Wait** for approval or corrections.
