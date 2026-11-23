@@ -1,0 +1,9 @@
+{
+  "name": "agent-flow",
+  "description": "Minimal agent-driven SDLC: short living docs for control, a file-based backlog, brainstorming, and an end-to-end work flow with subagents and review.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Mikhail"
+  },
+  "license": "MIT"
+}

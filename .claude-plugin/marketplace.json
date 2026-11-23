@@ -1,0 +1,14 @@
+{
+  "name": "agent-flow",
+  "description": "agent-flow: a minimal agent-driven SDLC toolkit.",
+  "owner": {
+    "name": "Mikhail"
+  },
+  "plugins": [
+    {
+      "name": "agent-flow",
+      "description": "Minimal agent-driven SDLC: short living docs for control, a file-based backlog, brainstorming, and an end-to-end work flow with subagents and review.",
+      "source": "./"
+    }
+  ]
+}
