@@ -1,2 +1,120 @@
 # agent-flow
-Minimalistic agent flow for SDLC
+
+A minimal agent-driven SDLC for developers who build through coding agents and want to keep product and technical control without reading code.
+
+- **Control through docs.** You steer the project with short, current docs that agents update in the same branch as the code:
+  - a product README;
+  - architecture as C4 diagrams generated from a LikeC4 model;
+  - the data model and the decision log;
+  - operations.
+
+  Before a merge you read a short report and the docs diff, not the code.
+- **A plain-file backlog.** Each task is one Markdown file with a short human part (summary, decisions, outcome) and an agent part (spec, plan, log).
+- **Two entry points.** `af-brainstorm <idea>` turns an idea into tasks. `af-work <task>` takes a task through a branch, subagents, tests, review, docs and a report, and you decide on the merge.
+- **No framework.** Five short skills in the open Agent Skills format, usable in any agent (Claude Code, Codex, Gemini CLI, Cursor, opencode...) and each usable on its own. There is no database and no MCP server.
+
+```
+idea ── af-brainstorm ──▶ backlog/k3f9-….md ── af-work ──▶ branch t/k3f9-… ──▶ report: "Merge?" ──▶ you
+```
+
+## Skills
+
+| Skill | Use it to |
+|---|---|
+| `af-setup` | Bring a repo to the layout below. A new repo gets templates. An existing project gets an analysis first, then a change plan for your approval. Re-run it to check the docs against the code. |
+| `af-brainstorm` | Think an idea through. The agent studies the code and similar solutions and asks only questions that matter, one at a time. It compares approaches, makes HTML mockups with variants when visuals matter, and writes tasks to the backlog. |
+| `af-work` | Do a task end to end: branch, implementation delegated to subagents, tests, a fresh-context review, a docs update and a short report. You decide on the merge. |
+| `af-backlog` | Capture, list, show or close tasks. Includes the `bk` tool. |
+| `af-architecture` | Build or update `docs/architecture`: the LikeC4 model with generated Mermaid views, the data model and the decisions. |
+
+## Project layout
+
+```
+README.md            what the product is, how to run it, links to docs/
+AGENTS.md            agent rules for this project + project settings
+CLAUDE.md            @AGENTS.md
+docs/product/        detailed product behaviour, business rules (when needed)
+docs/architecture/   README (overview, contents), c4/ (LikeC4 model + generated diagrams),
+                     data-model.md, decisions.md
+docs/operations/     environments, deploy, secrets, backups, monitoring
+backlog/             <id>-<slug>.md, one file per task
+```
+
+## Task file
+
+```markdown
+---
+status: todo        # todo | done | dropped
+priority: p2        # p1 | p2 | p3
+created: 2026-11-23
+---
+# Rate-limit the login endpoint
+
+## Summary       ← for you: what and why
+## Decisions     ← for you: filled after brainstorming
+## Outcome       ← for you: filled when done
+
+---
+
+# Agent notes
+## Spec          ← for agents: design, acceptance criteria, docs impact
+## Plan          ← checkboxes, the source of truth for progress
+## Log           ← decisions made during the work
+```
+
+A task is in progress while its branch `t/<id>-<slug>` exists, and waits for your merge decision when it is done but the branch is still there. IDs are four random characters, so tasks created on different branches don't collide.
+
+```
+$ bk
+ID    PRI  STATUS       PLAN  TITLE
+359z  p1   todo               Rate-limit the login endpoint
+xy8q  p2   in progress  1/2   Export orders to CSV
+k7m2  p2   to merge     4/4   Dark mode
+```
+
+The commands are `bk` (open tasks and tasks to merge), `bk ls --all`, `bk new "Title" [-p p1]`, `bk show <id>` (the human part only) and `bk check` (validate all files).
+
+## Install
+
+Pick one of the two ways below. With both, Claude Code shows every skill twice.
+
+Requirements:
+- git;
+- Python 3.8+ for `bk`;
+- Node.js for the LikeC4 diagrams (run through `npx`; nothing is added to your project).
+
+**Any agent.** Clone the repo and symlink the skills into the user-level skill folders: `~/.claude/skills` for Claude Code, `~/.agents/skills` for Codex, Gemini CLI, Cursor, opencode and Copilot. The script also links `bk` into `~/.local/bin`.
+
+```
+git clone https://github.com/MikD1/agent-flow.git
+cd agent-flow && ./install.sh        # ./install.sh --uninstall to remove
+```
+
+To update, run `git pull`.
+
+**Claude Code plugin.** Install with:
+
+```
+/plugin install agent-flow --marketplace MikD1/agent-flow
+```
+
+Plugin skills are namespaced, e.g. `/agent-flow:af-work`. `bk` is then available to agents through the skill folder, not on your PATH.
+
+## Getting started
+
+1. Open your project in an agent and run `af-setup`.
+2. Run `af-brainstorm` with an idea. Answer a few questions and get a task.
+3. Run `af-work <id>`. The agent works on a branch and comes back with a report and "Merge?".
+4. Run `bk` to see what's next.
+
+## Customizing
+
+- **Project settings.** The agent-flow block in a project's AGENTS.md holds the docs language, test command and main branch, plus free-form overrides such as "never deploy" or "small fixes may go straight to main".
+- **One-off changes.** Tell the agent: "no review", "skip docs", "commit to main".
+- **The skills themselves.** They are short Markdown files; edit them.
+
+[docs/design.md](docs/design.md) explains why things are the way they are.
+
+## License
+
+MIT
