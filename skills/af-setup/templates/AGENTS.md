@@ -1,0 +1,32 @@
+<!-- agent-flow:start -->
+## Project docs and workflow (agent-flow)
+
+The developer steers this project through short docs, not by reading code. Keep the docs true.
+
+- `README.md`: what the product is, how to run it, links.
+- `docs/product/`: detailed product behaviour and business rules (if present).
+- `docs/architecture/`: overview, C4 model (`c4/`, LikeC4), data model, decisions.
+- `docs/operations/`: environments, deploy, configuration and secrets, backups, monitoring.
+- `backlog/`: tasks, one Markdown file each (af-backlog skill and its `bk` tool).
+
+Rules:
+
+- When a change affects product behaviour, architecture, the data model or operations, update the matching doc in the same branch.
+- Docs describe the current state. Rewrite and shorten them instead of appending history.
+- Diagrams come from the LikeC4 model. Regenerate them with af-architecture; never edit `docs/architecture/c4/README.md` by hand.
+- Record decisions that are costly to reverse in `docs/architecture/decisions.md`.
+- Work outside the current task goes to the backlog as a new task.
+- Skills:
+  - af-brainstorm: idea to task;
+  - af-work: task to branch and report;
+  - af-backlog;
+  - af-architecture;
+  - af-setup.
+
+### Project settings
+
+- Docs language: English
+- Main branch: main
+- Test command: `<command>`
+<!-- Free-form overrides of the af-* skills, e.g. "never deploy, only prepare the command" or "small fixes may go straight to main". -->
+<!-- agent-flow:end -->
