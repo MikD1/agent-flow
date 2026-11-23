@@ -1,0 +1,31 @@
+// Systems, containers, components and their relationships.
+// This is an example: replace it with the real system.
+model {
+  customer = person 'Customer' 'Buys products in the web shop'
+
+  shop = system 'Shop' 'Sells products online' {
+    web = webapp 'Web app' 'Catalog, cart and checkout' {
+      technology 'React'
+    }
+    api = container 'API' 'Business logic and REST API' {
+      technology 'Go'
+    }
+    db = database 'Database' 'Products, orders, customers' {
+      technology 'PostgreSQL'
+    }
+
+    web -> api 'calls' {
+      technology 'HTTPS/JSON'
+    }
+    api -> db 'reads and writes' {
+      technology 'SQL'
+    }
+  }
+
+  payments = external 'Payment provider' 'Processes card payments'
+
+  customer -> web 'browses and orders'
+  api -> payments 'charges cards' {
+    technology 'HTTPS'
+  }
+}

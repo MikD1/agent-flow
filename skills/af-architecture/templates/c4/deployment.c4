@@ -1,0 +1,12 @@
+// Environments and what runs where. Remove this file if the infrastructure is unknown.
+deployment {
+  environment prod 'Production' {
+    node vps 'VPS' 'Docker Compose' {
+      instanceOf shop.web
+      instanceOf shop.api
+    }
+    node managedDb 'Managed PostgreSQL' {
+      instanceOf shop.db
+    }
+  }
+}

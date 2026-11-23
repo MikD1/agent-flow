@@ -1,0 +1,17 @@
+// C1 and C2 always; C3 only for containers whose inside matters; deployment when known.
+views {
+  view index {
+    title 'C1 · System context'
+    include *
+  }
+
+  view containers of shop {
+    title 'C2 · Containers'
+    include *
+  }
+
+  deployment view prod {
+    title 'Deployment · Production'
+    include prod.**
+  }
+}
