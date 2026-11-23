@@ -7,6 +7,8 @@ description: Create or update the architecture docs in docs/architecture. These 
 
 The developer understands and steers the system through these docs, not through the code. Keep them short, true and current: they describe what exists now, not history or plans.
 
+**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+
 ## Layout
 
 ```

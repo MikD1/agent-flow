@@ -7,6 +7,8 @@ description: Manage the project backlog in backlog/, one Markdown file per task.
 
 The backlog is a folder of Markdown files, one per task: `backlog/<id>-<slug>.md`. No database, no index file: the files are the backlog.
 
+**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+
 ## Task file
 
 Created from `templates/task.md` (in this skill's folder):
@@ -14,7 +16,7 @@ Created from `templates/task.md` (in this skill's folder):
 - Frontmatter, only these fields: `status` (todo | done | dropped), `priority` (p1 high | p2 | p3 low), `created` (YYYY-MM-DD).
 - Human part, above `# Agent notes`: Summary, Decisions, Outcome. Short and in plain language. The developer reads only this part.
 - Agent part: Spec, Plan (checkboxes), Log.
-- Headings are fixed because tools rely on them. Write the content in the docs language from AGENTS.md (English if not set). Replace the `<!-- -->` hints with content.
+- Headings are fixed because tools rely on them. Replace the `<!-- -->` hints with content.
 - Attachments (mockups, research notes) go to a folder with the same name next to the file: `backlog/<id>-<slug>/`.
 
 "In progress" is not stored. A todo task is in progress while a branch `t/<id>-<slug>` exists; a done task with a branch is waiting for the merge.

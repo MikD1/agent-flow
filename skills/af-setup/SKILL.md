@@ -17,13 +17,15 @@ docs/operations/     environments, deploy, configuration and secrets, backups, m
 backlog/             tasks, one file each (af-backlog)
 ```
 
+**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+
 Templates are in `templates/` in this skill's folder. docs/architecture is built by af-architecture; its templates are in `../af-architecture/templates/` relative to this skill's folder.
 
 Which flow to use: a **new repository** has no code and no docs yet (at most a stub README and a LICENSE). Everything else is an **existing project**.
 
 ## New repository
 
-1. Ask only what you can't infer, one question at a time: what the product is and who it is for (two sentences are enough), and the docs language.
+1. Ask only what you can't infer, one question at a time: what the product is and who it is for (two sentences are enough).
 2. Create the files from the templates; never overwrite existing files. Fill in what is known and leave short TODO notes where information is missing.
    - Skip docs/product until there is something to put there.
    - From af-architecture's templates, take only `README.md` and `decisions.md`. The C4 model and the data model come with the first code.
@@ -49,4 +51,4 @@ On a project that already follows the layout, the developer may ask to check the
 
 ## The AGENTS.md block
 
-Put `templates/AGENTS.md` into the project's AGENTS.md, keeping any other content there. When updating it later, replace only the text between `<!-- agent-flow:start -->` and `<!-- agent-flow:end -->`. Fill in the project settings: docs language, test command, main branch, and anything the developer wants about deploy and merging.
+Put `templates/AGENTS.md` into the project's AGENTS.md, keeping any other content there. When updating it later, replace only the text between `<!-- agent-flow:start -->` and `<!-- agent-flow:end -->`. Fill in the project settings: artifacts language (English unless the developer asked otherwise), test command, main branch, and anything the developer wants about deploy and merging.

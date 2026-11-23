@@ -9,6 +9,8 @@ You lead the work: plan it, delegate to subagents, check their results, and stay
 
 The developer may simplify the flow ("no review", "commit straight to main", "skip docs"). Do what they say. Project settings in AGENTS.md override this skill.
 
+**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+
 `bk` is the backlog tool from af-backlog. If `bk` isn't on PATH, it is `../af-backlog/scripts/bk` relative to this skill's folder.
 
 ## Start

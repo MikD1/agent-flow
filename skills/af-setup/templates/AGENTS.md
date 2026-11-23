@@ -16,6 +16,7 @@ Rules:
 - Diagrams come from the LikeC4 model. Regenerate them with af-architecture; never edit `docs/architecture/c4/README.md` by hand.
 - Record decisions that are costly to reverse in `docs/architecture/decisions.md`.
 - Work outside the current task goes to the backlog as a new task.
+- Language: write every artifact (code, comments, docs, backlog tasks, commit messages, PR descriptions) in the artifacts language below. Talk to the developer in the language of their request, unless they ask otherwise.
 - Skills:
   - af-brainstorm: idea to task;
   - af-work: task to branch and report;
@@ -25,7 +26,7 @@ Rules:
 
 ### Project settings
 
-- Docs language: English
+- Artifacts language: English
 - Main branch: main
 - Test command: `<command>`
 <!-- Free-form overrides of the af-* skills, e.g. "never deploy, only prepare the command" or "small fixes may go straight to main". -->

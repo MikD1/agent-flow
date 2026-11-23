@@ -7,6 +7,8 @@ description: Think an idea through with the developer before any code is written
 
 Goal: the developer knows what they want, and an agent can build it without guessing. Result: one or more tasks in backlog/, each with a short human part and a detailed agent part.
 
+**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+
 Don't write production code here. Throwaway mockups, or a spike the developer agreed to, are fine.
 
 ## 1. Understand before asking

@@ -69,6 +69,11 @@ Each part works on its own.
   - PlantUML: GitHub doesn't render it;
   - our own generator: LikeC4 already is one.
 
+### Language
+- Agents write every artifact in English by default: code, comments, docs, backlog tasks, commit messages. They talk to the developer in the language of the request.
+- The developer can change either one explicitly, per request or with `Artifacts language` in the project's AGENTS.md.
+- The rule is in the AGENTS.md block and also in every skill, so it holds when a skill is used without af-setup.
+
 ### Names and distribution
 - Skills use the `af-` prefix. In shared skill folders (`~/.claude/skills`, `~/.agents/skills`) there are no namespaces, and names like `work` or `brainstorm` collide easily.
 - Two ways to install:

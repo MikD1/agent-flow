@@ -109,7 +109,7 @@ Plugin skills are namespaced, e.g. `/agent-flow:af-work`. `bk` is then available
 
 ## Customizing
 
-- **Project settings.** The agent-flow block in a project's AGENTS.md holds the docs language, test command and main branch, plus free-form overrides such as "never deploy" or "small fixes may go straight to main".
+- **Project settings.** The agent-flow block in a project's AGENTS.md holds the artifacts language, test command and main branch, plus free-form overrides such as "never deploy" or "small fixes may go straight to main".
 - **One-off changes.** Tell the agent: "no review", "skip docs", "commit to main".
 - **The skills themselves.** They are short Markdown files; edit them.
 
