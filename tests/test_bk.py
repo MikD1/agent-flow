@@ -252,6 +252,20 @@ class BrowserHelpersTest(unittest.TestCase):
         self.assertEqual(self.bk.fit("abcdef", 4, ellipsis=True), "abc…")
         self.assertEqual(self.bk.fit("abc", 4, pad=True, ellipsis=True), "abc ")
 
+    def test_row_lines(self):
+        root = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(root, "backlog"))
+            path = os.path.join(root, "backlog", "ab12-x.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(VALID.replace("## Plan\n", "## Plan\n- [x] a\n- [ ] b\n"))
+            task = self.bk.Task(path)
+            self.assertEqual(self.bk.row_lines(task, {"ab12"}), ("ab12  p2  doing  2026-11-23  1/2", "A task"))
+            self.assertEqual(self.bk.row_lines(task, set())[0], "ab12  p2  todo   2026-11-23  1/2")
+        finally:
+            import shutil
+            shutil.rmtree(root)
+
     def test_wrap_keeps_list_indent(self):
         lines = self.bk.wrap("- [ ] one two three four five six", 16)
         self.assertEqual(lines[0], "- [ ] one two")

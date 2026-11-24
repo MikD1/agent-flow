@@ -18,7 +18,6 @@ import datetime
 import os
 import re
 import secrets
-import shlex
 import subprocess
 import sys
 import textwrap
@@ -347,7 +346,7 @@ def cmd_check(root, args):
 
 STATUS_LABELS = {"todo": "todo", "in progress": "doing", "to merge": "merge",
                  "done": "done", "dropped": "drop"}
-HELP = "↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  e edit  r reload  q quit"
+HELP = "↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  r reload  q quit"
 
 
 def cells(ch):
@@ -380,11 +379,14 @@ def wrap(line, width):
                          break_on_hyphens=False) or [""]
 
 
-def row_text(task, branches):
+def row_lines(task, branches):
+    """The two lines of a task in the list: service info, then the title."""
     done, total = task.progress()
     status = STATUS_LABELS.get(display_status(task, branches), task.status)
-    return "%s %s %-5s %3s  %s" % (task.id, task.priority, status,
-                                   "%d/%d" % (done, total) if total else "", task.title or task.name)
+    meta = "%s  %s  %-5s  %s" % (task.id, task.priority, status, task.created or "?")
+    if total:
+        meta += "  %d/%d" % (done, total)
+    return meta, task.title or task.name
 
 
 def content_lines(task, branches, full):
@@ -422,14 +424,16 @@ class Browser:
         except self.curses.error:
             pass  # writing into the bottom-right cell raises; nothing to do
 
-    def status_attr(self, task):
+    def row_attrs(self, task):
+        """Attributes for the service line and the title line of a task."""
         c = self.curses
         status = display_status(task, self.branches)
         if status in ("done", "dropped"):
-            return c.A_DIM
-        if c.has_colors():
-            return {"in progress": c.color_pair(1), "to merge": c.color_pair(2)}.get(status, 0)
-        return 0
+            return c.A_DIM, c.A_DIM
+        colors = {"in progress": 1, "to merge": 2}
+        if status in colors and c.has_colors():
+            return c.color_pair(colors[status]), c.A_BOLD
+        return c.A_DIM, c.A_BOLD
 
     def draw(self):
         c, screen = self.curses, self.screen
@@ -444,14 +448,16 @@ class Browser:
         right_x, right_w = left + 2, width - left - 3
         self.page = max(rows - 2, 1)
 
-        self.top = min(max(self.top, self.selected - rows + 1), self.selected)
         for row in range(rows):
             self.put(row, left, "│", 1, c.A_DIM)
-            index = self.top + row
-            if index < len(self.tasks):
-                task = self.tasks[index]
-                attr = self.status_attr(task) | (c.A_REVERSE if index == self.selected else 0)
-                self.put(row, 0, fit(row_text(task, self.branches), left, pad=True, ellipsis=True), left, attr)
+        slots = max(rows // 2, 1)  # each task takes two lines
+        self.top = min(max(self.top, self.selected - slots + 1), self.selected)
+        for slot in range(min(slots, len(self.tasks) - self.top)):
+            index = self.top + slot
+            task = self.tasks[index]
+            selected = c.A_REVERSE if index == self.selected else 0
+            for line, (text, attr) in enumerate(zip(row_lines(task, self.branches), self.row_attrs(task))):
+                self.put(2 * slot + line, 0, fit(text, left, pad=True, ellipsis=True), left, attr | selected)
 
         if self.tasks:
             lines = []
@@ -471,20 +477,6 @@ class Browser:
         self.put(height - 1, 0, fit(" %s · %s · %s" % (count, mode, HELP), width - 1, pad=True),
                  width - 1, c.A_REVERSE)
         screen.refresh()
-
-    def edit(self):
-        if not self.tasks:
-            return
-        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi"
-        self.curses.def_prog_mode()
-        self.curses.endwin()
-        try:
-            subprocess.call(shlex.split(editor) + [self.tasks[self.selected].path])
-        except OSError:
-            pass
-        self.curses.reset_prog_mode()
-        self.screen.refresh()
-        self.reload()
 
     def run(self):
         c = self.curses
@@ -522,8 +514,6 @@ class Browser:
                 self.reload()
             elif key == "r":
                 self.reload()
-            elif key == "e":
-                self.edit()
 
 
 def interactive_terminal():
