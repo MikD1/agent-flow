@@ -53,6 +53,8 @@ Each part works on its own.
 - Plain `bk` in a terminal opens a two-pane browser for the developer: the list on the left, the selected task on the right. It uses `curses` from the standard library.
   - Outside a terminal, `bk` prints the table, and the skills tell agents to use `bk ls`, so an agent can't get stuck in the browser.
   - The browser quits only on `q`, not Esc: over a slow connection an arrow key can arrive split and look like Esc.
+  - It is read-only, and refreshes every two seconds when task files or branches change, so the developer can watch progress while an agent works.
+  - Each list line carries only what fits at a glance: a status icon (○ todo, ◐ in progress, ● waiting for the merge, ✓ done, ✗ dropped), the priority digit, the title and plan progress. The ID and dates are in the right pane.
 
 ### Docs
 - The root README is short: what the product is, how to run it, links. Details go to `docs/product/`, `docs/architecture/` (whose README is the table of contents) and `docs/operations/`.

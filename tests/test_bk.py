@@ -252,7 +252,7 @@ class BrowserHelpersTest(unittest.TestCase):
         self.assertEqual(self.bk.fit("abcdef", 4, ellipsis=True), "abc…")
         self.assertEqual(self.bk.fit("abc", 4, pad=True, ellipsis=True), "abc ")
 
-    def test_row_lines(self):
+    def test_row_parts(self):
         root = tempfile.mkdtemp()
         try:
             os.makedirs(os.path.join(root, "backlog"))
@@ -260,8 +260,12 @@ class BrowserHelpersTest(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(VALID.replace("## Plan\n", "## Plan\n- [x] a\n- [ ] b\n"))
             task = self.bk.Task(path)
-            self.assertEqual(self.bk.row_lines(task, {"ab12"}), ("ab12  p2  doing  2026-11-23  1/2", "A task"))
-            self.assertEqual(self.bk.row_lines(task, set())[0], "ab12  p2  todo   2026-11-23  1/2")
+            self.assertEqual(self.bk.row_parts(task, {"ab12"}), ("◐", "2", "A task", "1/2"))
+            self.assertEqual(self.bk.row_parts(task, set())[0], "○")
+            task.fields["status"] = "done"
+            self.assertEqual(self.bk.row_parts(task, {"ab12"})[::3], ("●", "1/2"))
+            self.assertEqual(self.bk.row_parts(task, set())[3], "")
+            self.assertEqual(self.bk.row_parts(task, set())[0], "✓")
         finally:
             import shutil
             shutil.rmtree(root)
@@ -275,7 +279,7 @@ class BrowserHelpersTest(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform != "win32", "needs a POSIX pty")
 class BrowserTest(BkTestCase):
-    def run_browser(self, keys):
+    def run_browser(self, keys, between_keys=None):
         import fcntl
         import pty
         import struct
@@ -307,6 +311,9 @@ class BrowserTest(BkTestCase):
         for key in keys:
             os.write(fd, key)
             read(0.2)
+        if between_keys:
+            between_keys()
+            read(3.0)  # longer than the browser's refresh interval
         os.write(fd, b"q")
         read(3.0)
         _, status = os.waitpid(pid, 0)
@@ -322,6 +329,12 @@ class BrowserTest(BkTestCase):
         self.assertNotIn("Traceback", out)
         self.assertIn("Visible task", out)
         self.assertIn("Closed task", out)  # shown after pressing a
+
+    def test_refreshes_when_tasks_change(self):
+        self.new("First task")
+        code, out = self.run_browser([], between_keys=lambda: self.new("Added while open"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("Added while open", out)
 
     def test_empty_backlog(self):
         code, out = self.run_browser([])

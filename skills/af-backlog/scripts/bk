@@ -344,9 +344,10 @@ def cmd_check(root, args):
 
 # --- Interactive browser (bk without arguments in a terminal) ---------------
 
-STATUS_LABELS = {"todo": "todo", "in progress": "doing", "to merge": "merge",
-                 "done": "done", "dropped": "drop"}
-HELP = "↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  r reload  q quit"
+# Empty, half and full circles: not started, in progress, ready to merge.
+STATUS_ICONS = {"todo": "○", "in progress": "◐", "to merge": "●", "done": "✓", "dropped": "✗"}
+LEGEND = "○ todo ◐ doing ● merge ✓ done ✗ dropped"
+REFRESH_MS = 2000  # how often the browser checks for changed task files and branches
 
 
 def cells(ch):
@@ -379,14 +380,13 @@ def wrap(line, width):
                          break_on_hyphens=False) or [""]
 
 
-def row_lines(task, branches):
-    """The two lines of a task in the list: service info, then the title."""
+def row_parts(task, branches):
+    """(status icon, priority digit, title, plan progress) for one line of the list."""
+    status = display_status(task, branches)
     done, total = task.progress()
-    status = STATUS_LABELS.get(display_status(task, branches), task.status)
-    meta = "%s  %s  %-5s  %s" % (task.id, task.priority, status, task.created or "?")
-    if total:
-        meta += "  %d/%d" % (done, total)
-    return meta, task.title or task.name
+    progress = "%d/%d" % (done, total) if total and status not in ("done", "dropped") else ""
+    priority = task.priority[1:] if task.priority in PRIORITIES else "?"
+    return STATUS_ICONS.get(status, "?"), priority, task.title or task.name, progress
 
 
 def content_lines(task, branches, full):
@@ -411,12 +411,23 @@ class Browser:
         self.selected = self.top = self.scroll = 0
         self.reload()
 
-    def reload(self):
+    def snapshot(self):
+        """Changes whenever a task file or a task branch changes."""
+        try:
+            files = sorted((e.name, e.stat().st_mtime_ns)
+                           for e in os.scandir(os.path.join(self.root, "backlog")) if e.name.endswith(".md"))
+        except OSError:
+            files = []
+        return files, sorted(branch_ids(self.root))
+
+    def reload(self, keep_scroll=False):
         current = self.tasks[self.selected].id if self.tasks else None
+        self.state = self.snapshot()
         self.tasks, self.branches = visible_tasks(self.root, self.show_all)
         ids = [t.id for t in self.tasks]
         self.selected = ids.index(current) if current in ids else min(self.selected, max(len(ids) - 1, 0))
-        self.scroll = 0
+        if not keep_scroll or (self.tasks[self.selected].id if self.tasks else None) != current:
+            self.scroll = 0  # a different task is selected now
 
     def put(self, y, x, text, width, attr=0):
         try:
@@ -424,16 +435,24 @@ class Browser:
         except self.curses.error:
             pass  # writing into the bottom-right cell raises; nothing to do
 
-    def row_attrs(self, task):
-        """Attributes for the service line and the title line of a task."""
+    def draw_row(self, row, width, task, selected):
         c = self.curses
+        icon, priority, title, progress = row_parts(task, self.branches)
         status = display_status(task, self.branches)
-        if status in ("done", "dropped"):
-            return c.A_DIM, c.A_DIM
-        colors = {"in progress": 1, "to merge": 2}
-        if status in colors and c.has_colors():
-            return c.color_pair(colors[status]), c.A_BOLD
-        return c.A_DIM, c.A_BOLD
+        closed = status in ("done", "dropped")
+        icon_attr = c.A_DIM if closed else 0
+        if status in ("in progress", "to merge") and c.has_colors():
+            icon_attr = c.color_pair(1 if status == "in progress" else 2) | c.A_BOLD
+        priority_attr = c.A_DIM if closed or priority == "3" else (c.A_BOLD if priority == "1" else 0)
+        reverse = c.A_REVERSE if selected else 0
+        tail = " " + progress if progress else ""
+        title_width = width - 4 - len(tail)
+        self.put(row, 0, icon + " ", 2, icon_attr | reverse)
+        self.put(row, 2, priority + " ", 2, priority_attr | reverse)
+        self.put(row, 4, fit(title, title_width, pad=True, ellipsis=True), title_width,
+                 (c.A_DIM if closed else 0) | reverse)
+        if tail:
+            self.put(row, 4 + title_width, tail, len(tail), c.A_DIM | reverse)
 
     def draw(self):
         c, screen = self.curses, self.screen
@@ -448,16 +467,12 @@ class Browser:
         right_x, right_w = left + 2, width - left - 3
         self.page = max(rows - 2, 1)
 
+        self.top = min(max(self.top, self.selected - rows + 1), self.selected)
         for row in range(rows):
             self.put(row, left, "│", 1, c.A_DIM)
-        slots = max(rows // 2, 1)  # each task takes two lines
-        self.top = min(max(self.top, self.selected - slots + 1), self.selected)
-        for slot in range(min(slots, len(self.tasks) - self.top)):
-            index = self.top + slot
-            task = self.tasks[index]
-            selected = c.A_REVERSE if index == self.selected else 0
-            for line, (text, attr) in enumerate(zip(row_lines(task, self.branches), self.row_attrs(task))):
-                self.put(2 * slot + line, 0, fit(text, left, pad=True, ellipsis=True), left, attr | selected)
+            index = self.top + row
+            if index < len(self.tasks):
+                self.draw_row(row, left, self.tasks[index], index == self.selected)
 
         if self.tasks:
             lines = []
@@ -473,8 +488,9 @@ class Browser:
             self.put(row, right_x, text, right_w, attrs[kind])
 
         count = "%d %s" % (len(self.tasks), "all" if self.show_all else "open")
-        mode = "full" if self.full else "summary"
-        self.put(height - 1, 0, fit(" %s · %s · %s" % (count, mode, HELP), width - 1, pad=True),
+        keys = "↑↓ PgUp/PgDn  Tab:%s  a:%s  q:quit" % (
+            "summary" if self.full else "full", "open" if self.show_all else "all")
+        self.put(height - 1, 0, fit(" %s │ %s │ %s" % (count, LEGEND, keys), width - 1, pad=True),
                  width - 1, c.A_REVERSE)
         screen.refresh()
 
@@ -489,9 +505,15 @@ class Browser:
             c.init_pair(1, c.COLOR_YELLOW, -1)
             c.init_pair(2, c.COLOR_GREEN, -1)
         self.screen.keypad(True)
+        self.screen.timeout(REFRESH_MS)
         while True:
             self.draw()
-            key = self.screen.get_wch()
+            try:
+                key = self.screen.get_wch()
+            except c.error:  # no key pressed: refresh if the backlog changed meanwhile
+                if self.snapshot() != self.state:
+                    self.reload(keep_scroll=True)
+                continue
             last = max(len(self.tasks) - 1, 0)
             if key in ("q", "Q"):
                 return 0

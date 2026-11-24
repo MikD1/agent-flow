@@ -63,30 +63,37 @@ created: 2026-11-23
 
 A task is in progress while its branch `t/<id>-<slug>` exists, and waits for your merge decision when it is done but the branch is still there. IDs are four random characters, so tasks created on different branches don't collide.
 
-In a terminal, `bk` opens a two-pane browser. The tasks are on the left, two lines each: the service line (ID, priority, status, created date, plan progress) and the title. The selected task is on the right.
+In a terminal, `bk` opens a two-pane browser.
+- The left pane lists the tasks, one line each: a status icon, the priority digit, the title, and plan progress when there is a plan.
+- The right pane shows the selected task, with its ID, dates and file name on top.
 
 ```
-8yfy  p1  doing  2026-11-25  1/2      │ in progress · p1 · created 2026-11-25 ·
-Rate-limit the login endpoint after r…│ 8yfy-rate-limit-the-login-endpoint-after.md
-x5um  p2  todo   2026-11-25           │
-Export orders to CSV                  │ # Rate-limit the login endpoint after repeated failures
-2gtx  p3  merge  2026-11-24  4/4      │
-Dark mode for the dashboard           │ ## Summary
-                                      │
-                                      │ Repeated failed logins hit the database every time and
-                                      │ make password guessing cheap. Limit attempts per account
- 3 open · summary · ↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  r reload  q quit
+◐ 1 Rate-limit the login endpoint after… 1/3│ in progress · p1 · created 2026-11-25 ·
+○ 2 Export orders to CSV                    │ r6rr-rate-limit-the-login-endpoint-after.md
+● 3 Dark mode for the dashboard             │
+                                            │ # Rate-limit the login endpoint after repeated failures
+                                            │
+                                            │ ## Summary
+                                            │
+                                            │ Repeated failed logins hit the database every time and
+ 3 open │ ○ todo ◐ doing ● merge ✓ done ✗ dropped │ ↑↓ PgUp/PgDn  Tab:full  a:all  q:quit
 ```
+
+The icons:
+- ○ todo;
+- ◐ in progress (its branch exists);
+- ● done on its branch, waiting for the merge;
+- ✓ done;
+- ✗ dropped.
 
 Keys:
 - ↑↓ select a task;
 - PgUp/PgDn scroll the selected task;
 - Tab switches between the human part and the whole file;
 - `a` shows done and dropped tasks too;
-- `r` reloads after task files change;
 - `q` quits.
 
-The browser only shows tasks. Edit the Markdown files themselves, or ask an agent.
+The browser refreshes by itself when task files or branches change, so you can watch an agent tick off its plan. It only shows tasks: edit the Markdown files themselves, or ask an agent.
 
 `bk ls` prints the same list as a table. Outside a terminal, plain `bk` does that too, so an agent never gets stuck in the browser.
 
