@@ -6,8 +6,8 @@ Humans and agents may edit them directly; bk only creates, lists, shows and
 validates them. While a git branch t/<id>-... exists, a todo task shows as
 "in progress" and a done task as "to merge".
 
-  bk                      list open and to-merge tasks (same as `bk ls`)
-  bk ls --all             list all tasks, including done and dropped
+  bk                      browse tasks interactively (in a terminal; otherwise `bk ls`)
+  bk ls [--all]           print open and to-merge tasks; --all adds done and dropped
   bk new "Title" [-p p1]  create a task from the template, print its path
   bk show <id> [--full]   print the human part of a task (or the whole file)
   bk check                validate all task files
@@ -18,8 +18,10 @@ import datetime
 import os
 import re
 import secrets
+import shlex
 import subprocess
 import sys
+import textwrap
 import unicodedata
 
 STATUSES = ("todo", "done", "dropped")
@@ -239,17 +241,32 @@ def sort_key(task):
     return (rank, task.created, task.id)
 
 
+def visible_tasks(root, show_all):
+    """Tasks sorted for display, and the IDs that have a task branch."""
+    branches = branch_ids(root)
+    tasks = load_tasks(os.path.join(root, "backlog"))
+    if not show_all:
+        tasks = [t for t in tasks if t.status not in ("done", "dropped") or t.id in branches]
+    return sorted(tasks, key=sort_key), branches
+
+
+def human_view(task):
+    """The human part without template hints, plus plan progress."""
+    text = re.sub(r"\n{3,}", "\n\n", COMMENT_RE.sub("", task.human)).strip()
+    done, total = task.progress()
+    if total:
+        text += "\n\nPlan: %d/%d done" % (done, total)
+    return text
+
+
 def cmd_ls(root, args):
     backlog = os.path.join(root, "backlog")
-    tasks = load_tasks(backlog)
-    branches = branch_ids(root)
-    if not args.all:
-        tasks = [t for t in tasks if t.status not in ("done", "dropped") or t.id in branches]
+    tasks, branches = visible_tasks(root, args.all)
     if not tasks:
         print("No open tasks." if os.path.isdir(backlog) else "No backlog/ in %s" % rel(root))
         return 0
     rows = []
-    for task in sorted(tasks, key=sort_key):
+    for task in tasks:
         done, total = task.progress()
         rows.append((task.id, task.priority, display_status(task, branches),
                      "%d/%d" % (done, total) if total else "", task.title or task.name))
@@ -304,11 +321,7 @@ def cmd_show(root, args):
     status = display_status(task, branch_ids(root))
     print("%s  [%s, %s, created %s]" % (rel(task.path), status, task.priority, task.created or "?"))
     print()
-    human = COMMENT_RE.sub("", task.human)
-    print(re.sub(r"\n{3,}", "\n\n", human).strip())
-    done, total = task.progress()
-    if total:
-        print("\nPlan: %d/%d done" % (done, total))
+    print(human_view(task))
     return 0
 
 
@@ -330,10 +343,208 @@ def cmd_check(root, args):
     return 0
 
 
+# --- Interactive browser (bk without arguments in a terminal) ---------------
+
+STATUS_LABELS = {"todo": "todo", "in progress": "doing", "to merge": "merge",
+                 "done": "done", "dropped": "drop"}
+HELP = "↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  e edit  r reload  q quit"
+
+
+def cells(ch):
+    if unicodedata.combining(ch):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def fit(text, width, pad=False, ellipsis=False):
+    """Cut text to at most `width` terminal cells; optionally mark the cut with … and pad."""
+    if width < 1:
+        return ""
+    if ellipsis and sum(cells(ch) for ch in text) > width:
+        text = fit(text, width - 1) + "…"
+    out, used = [], 0
+    for ch in text:
+        w = cells(ch)
+        if used + w > width:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out) + (" " * (width - used) if pad else "")
+
+
+def wrap(line, width):
+    if width < 1 or not line.strip():
+        return [""]
+    marker = re.match(r"^\s*(?:[-*] (?:\[[ xX]\] )?|\d+\. )?", line).group(0)
+    return textwrap.wrap(line, width, subsequent_indent=" " * len(marker),
+                         break_on_hyphens=False) or [""]
+
+
+def row_text(task, branches):
+    done, total = task.progress()
+    status = STATUS_LABELS.get(display_status(task, branches), task.status)
+    return "%s %s %-5s %3s  %s" % (task.id, task.priority, status,
+                                   "%d/%d" % (done, total) if total else "", task.title or task.name)
+
+
+def content_lines(task, branches, full):
+    """[(text, kind)] for the right pane; kind is meta, heading or text."""
+    lines = [("%s · %s · created %s · %s" % (display_status(task, branches), task.priority,
+                                             task.created or "?", task.name), "meta"), ("", "text")]
+    if full:
+        with open(task.path, encoding="utf-8") as f:
+            body = f.read().rstrip("\n")
+    else:
+        body = human_view(task)
+    for line in body.split("\n"):
+        lines.append((line, "heading" if line.startswith("#") else "text"))
+    return lines
+
+
+class Browser:
+    def __init__(self, screen, root, curses):
+        self.screen, self.root, self.curses = screen, root, curses
+        self.show_all = self.full = False
+        self.tasks, self.branches = [], set()
+        self.selected = self.top = self.scroll = 0
+        self.reload()
+
+    def reload(self):
+        current = self.tasks[self.selected].id if self.tasks else None
+        self.tasks, self.branches = visible_tasks(self.root, self.show_all)
+        ids = [t.id for t in self.tasks]
+        self.selected = ids.index(current) if current in ids else min(self.selected, max(len(ids) - 1, 0))
+        self.scroll = 0
+
+    def put(self, y, x, text, width, attr=0):
+        try:
+            self.screen.addstr(y, x, fit(text, width), attr)
+        except self.curses.error:
+            pass  # writing into the bottom-right cell raises; nothing to do
+
+    def status_attr(self, task):
+        c = self.curses
+        status = display_status(task, self.branches)
+        if status in ("done", "dropped"):
+            return c.A_DIM
+        if c.has_colors():
+            return {"in progress": c.color_pair(1), "to merge": c.color_pair(2)}.get(status, 0)
+        return 0
+
+    def draw(self):
+        c, screen = self.curses, self.screen
+        screen.erase()
+        height, width = screen.getmaxyx()
+        if height < 4 or width < 40:
+            self.put(0, 0, "Window too small", width - 1)
+            screen.refresh()
+            return
+        rows = height - 1
+        left = max(30, min(width * 2 // 5, 64))
+        right_x, right_w = left + 2, width - left - 3
+        self.page = max(rows - 2, 1)
+
+        self.top = min(max(self.top, self.selected - rows + 1), self.selected)
+        for row in range(rows):
+            self.put(row, left, "│", 1, c.A_DIM)
+            index = self.top + row
+            if index < len(self.tasks):
+                task = self.tasks[index]
+                attr = self.status_attr(task) | (c.A_REVERSE if index == self.selected else 0)
+                self.put(row, 0, fit(row_text(task, self.branches), left, pad=True, ellipsis=True), left, attr)
+
+        if self.tasks:
+            lines = []
+            for text, kind in content_lines(self.tasks[self.selected], self.branches, self.full):
+                lines += [(part, kind) for part in wrap(text, right_w)]
+        else:
+            lines = [("No tasks. Create one with: bk new \"Title\"", "text")]
+            if not self.show_all:
+                lines.append(("Press a to include done and dropped tasks.", "text"))
+        self.scroll = max(0, min(self.scroll, len(lines) - rows))
+        attrs = {"meta": c.A_DIM, "heading": c.A_BOLD, "text": 0}
+        for row, (text, kind) in enumerate(lines[self.scroll:self.scroll + rows]):
+            self.put(row, right_x, text, right_w, attrs[kind])
+
+        count = "%d %s" % (len(self.tasks), "all" if self.show_all else "open")
+        mode = "full" if self.full else "summary"
+        self.put(height - 1, 0, fit(" %s · %s · %s" % (count, mode, HELP), width - 1, pad=True),
+                 width - 1, c.A_REVERSE)
+        screen.refresh()
+
+    def edit(self):
+        if not self.tasks:
+            return
+        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi"
+        self.curses.def_prog_mode()
+        self.curses.endwin()
+        try:
+            subprocess.call(shlex.split(editor) + [self.tasks[self.selected].path])
+        except OSError:
+            pass
+        self.curses.reset_prog_mode()
+        self.screen.refresh()
+        self.reload()
+
+    def run(self):
+        c = self.curses
+        try:
+            c.curs_set(0)
+        except c.error:
+            pass
+        if c.has_colors():
+            c.use_default_colors()
+            c.init_pair(1, c.COLOR_YELLOW, -1)
+            c.init_pair(2, c.COLOR_GREEN, -1)
+        self.screen.keypad(True)
+        while True:
+            self.draw()
+            key = self.screen.get_wch()
+            last = max(len(self.tasks) - 1, 0)
+            if key in ("q", "Q"):
+                return 0
+            if key in (c.KEY_DOWN, "j"):
+                self.selected, self.scroll = min(self.selected + 1, last), 0
+            elif key in (c.KEY_UP, "k"):
+                self.selected, self.scroll = max(self.selected - 1, 0), 0
+            elif key in (c.KEY_HOME, "g"):
+                self.selected, self.scroll = 0, 0
+            elif key in (c.KEY_END, "G"):
+                self.selected, self.scroll = last, 0
+            elif key in (c.KEY_NPAGE, " "):
+                self.scroll += self.page
+            elif key == c.KEY_PPAGE:
+                self.scroll -= self.page
+            elif key in ("\t", "f"):
+                self.full, self.scroll = not self.full, 0
+            elif key == "a":
+                self.show_all = not self.show_all
+                self.reload()
+            elif key == "r":
+                self.reload()
+            elif key == "e":
+                self.edit()
+
+
+def interactive_terminal():
+    return sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM", "dumb") != "dumb"
+
+
+def cmd_browse(root, args):
+    try:
+        import curses
+        import locale
+    except ImportError:  # e.g. Windows without windows-curses
+        args.all = False
+        return cmd_ls(root, args)
+    locale.setlocale(locale.LC_ALL, "")
+    return curses.wrapper(lambda screen: Browser(screen, root, curses).run())
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="bk", description="agent-flow backlog: one Markdown file per task in backlog/.")
     sub = parser.add_subparsers(dest="command")
-    ls = sub.add_parser("ls", help="list tasks (default command)")
+    ls = sub.add_parser("ls", help="print the task list (what `bk` does outside a terminal)")
     ls.add_argument("-a", "--all", action="store_true", help="include done and dropped tasks")
     new = sub.add_parser("new", help="create a task, print its path")
     new.add_argument("title", nargs="+")
@@ -346,8 +557,9 @@ def main(argv=None):
 
     root = find_root(os.getcwd())
     if args.command is None:
-        args.command, args.all = "ls", False
-    handler = {"ls": cmd_ls, "new": cmd_new, "show": cmd_show, "check": cmd_check}[args.command]
+        args.command, args.all = ("browse" if interactive_terminal() else "ls"), False
+    handler = {"browse": cmd_browse, "ls": cmd_ls, "new": cmd_new, "show": cmd_show,
+               "check": cmd_check}[args.command]
     return handler(root, args)
 
 

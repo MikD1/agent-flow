@@ -2,7 +2,8 @@
 # Install agent-flow for every agent on this machine by symlinking the skills
 # into the user-level skill folders and bk into ~/.local/bin.
 #
-#   ./install.sh              install (re-run after moving the repo)
+#   ./install.sh              install skills and bk (re-run after moving the repo)
+#   ./install.sh --bk         install only bk, e.g. when skills are copied into projects
 #   ./install.sh --uninstall  remove the symlinks
 #
 # Claude Code reads ~/.claude/skills. Codex, Gemini CLI, Cursor, opencode and
@@ -42,6 +43,15 @@ unlink_ours() { # unlink_ours <target>
   fi
 }
 
+install_bk() {
+  mkdir -p "$BIN_DIR"
+  link "$REPO/skills/af-backlog/scripts/bk" "$BIN_DIR/bk"
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) echo "note: $BIN_DIR is not on PATH; add it to use bk directly" >&2 ;;
+  esac
+}
+
 case "${1:-}" in
   "")
     for dir in "${SKILL_DIRS[@]}"; do
@@ -50,12 +60,10 @@ case "${1:-}" in
         link "${skill%/}" "$dir/$(basename "$skill")"
       done
     done
-    mkdir -p "$BIN_DIR"
-    link "$REPO/skills/af-backlog/scripts/bk" "$BIN_DIR/bk"
-    case ":$PATH:" in
-      *":$BIN_DIR:"*) ;;
-      *) echo "note: $BIN_DIR is not on PATH; add it to use bk directly" >&2 ;;
-    esac
+    install_bk
+    ;;
+  --bk)
+    install_bk
     ;;
   --uninstall)
     for dir in "${SKILL_DIRS[@]}"; do
@@ -66,7 +74,7 @@ case "${1:-}" in
     unlink_ours "$BIN_DIR/bk"
     ;;
   *)
-    echo "usage: $0 [--uninstall]" >&2
+    echo "usage: $0 [--bk | --uninstall]" >&2
     exit 2
     ;;
 esac

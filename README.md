@@ -63,15 +63,43 @@ created: 2026-11-23
 
 A task is in progress while its branch `t/<id>-<slug>` exists, and waits for your merge decision when it is done but the branch is still there. IDs are four random characters, so tasks created on different branches don't collide.
 
+In a terminal, `bk` opens a two-pane browser: the tasks on the left, the selected task on the right.
+
 ```
-$ bk
+54ia p1 doing 2/4  Rate-limit the login…│ in progress · p1 · created 2026-11-24 ·
+hdmq p2 todo       Export orders to CSV │ 54ia-rate-limit-the-login-endpoint.md
+i4gg p3 todo       Dark mode for the da…│
+                                        │ # Rate-limit the login endpoint
+                                        │
+                                        │ ## Summary
+                                        │
+                                        │ Repeated failed logins hit the database every time and
+                                        │ make password guessing cheap. Limit attempts per account
+ 3 open · summary · ↑↓ task  PgUp/PgDn scroll  Tab summary/full  a all  e edit  r reload  q quit
+```
+
+Keys:
+- ↑↓ select a task;
+- Tab switches between the human part and the whole file;
+- `a` shows done and dropped tasks too;
+- `e` opens the task in `$EDITOR`;
+- `q` quits.
+
+`bk ls` prints the same list as a table. Outside a terminal, plain `bk` does that too, so an agent never gets stuck in the browser.
+
+```
+$ bk ls
 ID    PRI  STATUS       PLAN  TITLE
-359z  p1   todo               Rate-limit the login endpoint
-xy8q  p2   in progress  1/2   Export orders to CSV
+54ia  p1   in progress  2/4   Rate-limit the login endpoint
+hdmq  p2   todo               Export orders to CSV
 k7m2  p2   to merge     4/4   Dark mode
 ```
 
-The commands are `bk` (open tasks and tasks to merge), `bk ls --all`, `bk new "Title" [-p p1]`, `bk show <id>` (the human part only) and `bk check` (validate all files).
+The other commands:
+- `bk ls --all`;
+- `bk new "Title" [-p p1]`;
+- `bk show <id>`, which prints the human part only;
+- `bk check`, which validates all files.
 
 ## Install
 
@@ -90,6 +118,8 @@ cd agent-flow && ./install.sh        # ./install.sh --uninstall to remove
 ```
 
 To update, run `git pull`.
+
+If you copy the skills into a project's `.claude/skills` or `.agents/skills` instead, install just the command with `./install.sh --bk`. It works in any repository, because `bk` finds the backlog from the current directory.
 
 **Claude Code plugin.** Install with:
 

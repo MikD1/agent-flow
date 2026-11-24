@@ -25,7 +25,7 @@ Created from `templates/task.md` (in this skill's folder):
 
 `scripts/bk` in this skill's folder; also on PATH as `bk` when agent-flow was installed with its install script. It works from anywhere inside the project and needs Python 3.
 
-- `bk`: open tasks by priority, with plan progress and the tasks waiting for a merge. `bk ls --all` includes done and dropped.
+- `bk ls`: open tasks by priority, with plan progress and the tasks waiting for a merge. `--all` adds done and dropped. Plain `bk` opens an interactive browser for humans when run in a terminal, so agents use `bk ls`.
 - `bk new "Title" [-p p1|p2|p3]`: create a task with a fresh ID and print its path. Then fill in the Summary.
 - `bk show <id>`: the human part of a task. `--full` prints the whole file.
 - `bk check`: validate all task files.

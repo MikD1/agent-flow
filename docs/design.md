@@ -50,6 +50,9 @@ Each part works on its own.
 - New task files are committed right away on the current branch (usually main), and only those files. Otherwise tasks written during a brainstorm would travel into the next task's branch.
 - The spec lives in the task file. The human part (Summary, Decisions, Outcome) sits above `# Agent notes`, the agent part (Spec, Plan, Log) below. One file grows from idea to outcome, instead of a folder of spec, plan and task files per feature.
 - `bk` is optional: one Python file with no dependencies, which only creates, lists, shows and validates tasks. Agents may edit task files directly.
+- Plain `bk` in a terminal opens a two-pane browser for the developer: the list on the left, the selected task on the right. It uses `curses` from the standard library.
+  - Outside a terminal, `bk` prints the table, and the skills tell agents to use `bk ls`, so an agent can't get stuck in the browser.
+  - The browser quits only on `q`, not Esc: over a slow connection an arrow key can arrive split and look like Esc.
 
 ### Docs
 - The root README is short: what the product is, how to run it, links. Details go to `docs/product/`, `docs/architecture/` (whose README is the table of contents) and `docs/operations/`.

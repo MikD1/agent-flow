@@ -1,14 +1,26 @@
 """Tests for skills/af-backlog/scripts/bk. Run: python3 -m unittest discover -s tests"""
 
+import importlib.machinery
+import importlib.util
 import os
 import re
+import select
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BK = os.path.join(REPO, "skills", "af-backlog", "scripts", "bk")
+
+
+def load_bk():
+    loader = importlib.machinery.SourceFileLoader("bk", BK)
+    spec = importlib.util.spec_from_loader("bk", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
 
 
 def git(cwd, *args):
@@ -226,6 +238,81 @@ class CheckTest(BkTestCase):
     def test_priority_is_optional(self):
         self.write("ab12-x.md", VALID.replace("priority: p2\n", ""))
         self.bk("check")
+
+
+class BrowserHelpersTest(unittest.TestCase):
+    bk = load_bk()
+
+    def test_fit_counts_wide_characters(self):
+        self.assertEqual(self.bk.fit("abcdef", 4), "abcd")
+        self.assertEqual(self.bk.fit("ログイン", 5), "ログ")
+        self.assertEqual(self.bk.fit("ab", 4, pad=True), "ab  ")
+
+    def test_fit_marks_cut_with_ellipsis(self):
+        self.assertEqual(self.bk.fit("abcdef", 4, ellipsis=True), "abc…")
+        self.assertEqual(self.bk.fit("abc", 4, pad=True, ellipsis=True), "abc ")
+
+    def test_wrap_keeps_list_indent(self):
+        lines = self.bk.wrap("- [ ] one two three four five six", 16)
+        self.assertEqual(lines[0], "- [ ] one two")
+        self.assertTrue(all(line.startswith("      ") for line in lines[1:]))
+        self.assertEqual(self.bk.wrap("", 10), [""])
+
+
+@unittest.skipUnless(sys.platform != "win32", "needs a POSIX pty")
+class BrowserTest(BkTestCase):
+    def run_browser(self, keys):
+        import fcntl
+        import pty
+        import struct
+        import termios
+        pid, fd = pty.fork()
+        if pid == 0:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
+            os.chdir(self.root)
+            os.environ["TERM"] = "xterm-256color"
+            os.execv(sys.executable, [sys.executable, BK])
+        output = b""
+
+        def read(seconds):
+            nonlocal output
+            deadline = time.time() + seconds
+            while time.time() < deadline:
+                ready, _, _ = select.select([fd], [], [], 0.05)
+                if ready:
+                    try:
+                        chunk = os.read(fd, 65536)
+                    except OSError:
+                        return False
+                    if not chunk:
+                        return False
+                    output += chunk
+            return True
+
+        read(1.0)
+        for key in keys:
+            os.write(fd, key)
+            read(0.2)
+        os.write(fd, b"q")
+        read(3.0)
+        _, status = os.waitpid(pid, 0)
+        os.close(fd)
+        return os.WEXITSTATUS(status) if os.WIFEXITED(status) else -1, output.decode("utf-8", "replace")
+
+    def test_browse_and_quit(self):
+        self.new("Visible task", "-p", "p1")
+        done = self.new("Closed task")
+        self.edit(done, "status: todo", "status: done")
+        code, out = self.run_browser([b"j", b"k", b"\t", b"a", b"\x1b[B", b"\x1b[6~"])
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("Visible task", out)
+        self.assertIn("Closed task", out)  # shown after pressing a
+
+    def test_empty_backlog(self):
+        code, out = self.run_browser([])
+        self.assertEqual(code, 0, out)
+        self.assertIn("No tasks", out)
 
 
 class NoGitTest(unittest.TestCase):
