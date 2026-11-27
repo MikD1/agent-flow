@@ -404,9 +404,12 @@ def content_lines(task, branches, full):
 
 
 class Browser:
+    """Two panes: the task list and the selected task. Tab moves the focus between them."""
+
     def __init__(self, screen, root, curses):
         self.screen, self.root, self.curses = screen, root, curses
         self.show_all = self.full = False
+        self.focus = "list"  # or "text"
         self.tasks, self.branches = [], set()
         self.selected = self.top = self.scroll = 0
         self.reload()
@@ -420,14 +423,22 @@ class Browser:
             files = []
         return files, sorted(branch_ids(self.root))
 
+    def current_id(self):
+        return self.tasks[self.selected].id if self.tasks else None
+
     def reload(self, keep_scroll=False):
-        current = self.tasks[self.selected].id if self.tasks else None
+        current = self.current_id()
         self.state = self.snapshot()
         self.tasks, self.branches = visible_tasks(self.root, self.show_all)
         ids = [t.id for t in self.tasks]
         self.selected = ids.index(current) if current in ids else min(self.selected, max(len(ids) - 1, 0))
-        if not keep_scroll or (self.tasks[self.selected].id if self.tasks else None) != current:
+        if not keep_scroll or self.current_id() != current:
             self.scroll = 0  # a different task is selected now
+
+    def select(self, index):
+        index = max(0, min(index, len(self.tasks) - 1))
+        if index != self.selected:
+            self.selected, self.scroll = index, 0
 
     def put(self, y, x, text, width, attr=0):
         try:
@@ -444,36 +455,41 @@ class Browser:
         if status in ("in progress", "to merge") and c.has_colors():
             icon_attr = c.color_pair(1 if status == "in progress" else 2) | c.A_BOLD
         priority_attr = c.A_DIM if closed or priority == "3" else (c.A_BOLD if priority == "1" else 0)
-        reverse = c.A_REVERSE if selected else 0
+        mark = 0
+        if selected:  # solid highlight while the list has the focus, underline while the text has it
+            mark = c.A_REVERSE if self.focus == "list" else c.A_UNDERLINE | c.A_BOLD
         tail = " " + progress if progress else ""
         title_width = width - 4 - len(tail)
-        self.put(row, 0, icon + " ", 2, icon_attr | reverse)
-        self.put(row, 2, priority + " ", 2, priority_attr | reverse)
+        self.put(row, 0, icon + " ", 2, icon_attr | mark)
+        self.put(row, 2, priority + " ", 2, priority_attr | mark)
         self.put(row, 4, fit(title, title_width, pad=True, ellipsis=True), title_width,
-                 (c.A_DIM if closed else 0) | reverse)
+                 (c.A_DIM if closed else 0) | mark)
         if tail:
-            self.put(row, 4 + title_width, tail, len(tail), c.A_DIM | reverse)
+            self.put(row, 4 + title_width, tail, len(tail), c.A_DIM | mark)
 
     def draw(self):
         c, screen = self.curses, self.screen
         screen.erase()
         height, width = screen.getmaxyx()
-        if height < 4 or width < 40:
+        if height < 5 or width < 40:
             self.put(0, 0, "Window too small", width - 1)
             screen.refresh()
             return
-        rows = height - 1
+        rows = height - 1  # the last line is the status bar
         left = max(30, min(width * 2 // 5, 64))
-        right_x, right_w = left + 2, width - left - 3
-        self.page = max(rows - 2, 1)
+        right_x, right_w = left + 2, width - left - 4  # leave the last column for scroll marks
 
-        self.top = min(max(self.top, self.selected - rows + 1), self.selected)
+        # Left pane: the list, with the icon legend on its last line.
+        list_rows = rows - 1
+        self.top = min(max(self.top, self.selected - list_rows + 1), self.selected)
         for row in range(rows):
             self.put(row, left, "│", 1, c.A_DIM)
+        for row in range(min(list_rows, len(self.tasks) - self.top)):
             index = self.top + row
-            if index < len(self.tasks):
-                self.draw_row(row, left, self.tasks[index], index == self.selected)
+            self.draw_row(row, left, self.tasks[index], index == self.selected)
+        self.put(rows - 1, 0, LEGEND, left, c.A_DIM)
 
+        # Right pane: the selected task.
         if self.tasks:
             lines = []
             for text, kind in content_lines(self.tasks[self.selected], self.branches, self.full):
@@ -481,17 +497,25 @@ class Browser:
         else:
             lines = [("No tasks. Create one with: bk new \"Title\"", "text")]
             if not self.show_all:
-                lines.append(("Press a to include done and dropped tasks.", "text"))
+                lines.append(("Press d to show done and dropped tasks.", "text"))
         self.scroll = max(0, min(self.scroll, len(lines) - rows))
         attrs = {"meta": c.A_DIM, "heading": c.A_BOLD, "text": 0}
         for row, (text, kind) in enumerate(lines[self.scroll:self.scroll + rows]):
             self.put(row, right_x, text, right_w, attrs[kind])
+        if self.scroll > 0:
+            self.put(0, width - 1, "▲", 1, c.A_DIM)
+        if self.scroll + rows < len(lines):
+            self.put(rows - 1, width - 1, "▼", 1, c.A_DIM)
 
-        count = "%d %s" % (len(self.tasks), "all" if self.show_all else "open")
-        keys = "↑↓ PgUp/PgDn  Tab:%s  a:%s  q:quit" % (
-            "summary" if self.full else "full", "open" if self.show_all else "all")
-        self.put(height - 1, 0, fit(" %s │ %s │ %s" % (count, LEGEND, keys), width - 1, pad=True),
-                 width - 1, c.A_REVERSE)
+        # Status bar: what the keys do right now.
+        if self.focus == "list":
+            keys = "↑↓ select  ←→ first/last  Tab text"
+        else:
+            keys = "↑↓ scroll  ←→ top/bottom  Tab list"
+        keys += "  f %s  d %s  q quit" % ("summary" if self.full else "full",
+                                         "hide done" if self.show_all else "show done")
+        count = "%d %s" % (len(self.tasks), "tasks" if self.show_all else "open")
+        self.put(height - 1, 0, fit(" %s │ %s" % (count, keys), width - 1, pad=True), width - 1, c.A_REVERSE)
         screen.refresh()
 
     def run(self):
@@ -514,28 +538,30 @@ class Browser:
                 if self.snapshot() != self.state:
                     self.reload(keep_scroll=True)
                 continue
-            last = max(len(self.tasks) - 1, 0)
             if key in ("q", "Q"):
                 return 0
-            if key in (c.KEY_DOWN, "j"):
-                self.selected, self.scroll = min(self.selected + 1, last), 0
-            elif key in (c.KEY_UP, "k"):
-                self.selected, self.scroll = max(self.selected - 1, 0), 0
-            elif key in (c.KEY_HOME, "g"):
-                self.selected, self.scroll = 0, 0
-            elif key in (c.KEY_END, "G"):
-                self.selected, self.scroll = last, 0
-            elif key in (c.KEY_NPAGE, " "):
-                self.scroll += self.page
-            elif key == c.KEY_PPAGE:
-                self.scroll -= self.page
-            elif key in ("\t", "f"):
+            if key in ("\t", c.KEY_BTAB):
+                self.focus = "text" if self.focus == "list" else "list"
+            elif key in ("f", "F"):
                 self.full, self.scroll = not self.full, 0
-            elif key == "a":
+            elif key in ("d", "D"):
                 self.show_all = not self.show_all
                 self.reload()
-            elif key == "r":
+            elif key in ("r", "R"):
                 self.reload()
+            elif self.focus == "list":
+                moves = {c.KEY_DOWN: self.selected + 1, "j": self.selected + 1,
+                         c.KEY_UP: self.selected - 1, "k": self.selected - 1,
+                         c.KEY_LEFT: 0, c.KEY_HOME: 0, c.KEY_RIGHT: len(self.tasks) - 1,
+                         c.KEY_END: len(self.tasks) - 1}
+                if key in moves:
+                    self.select(moves[key])
+            else:  # draw() clamps the scroll position
+                moves = {c.KEY_DOWN: self.scroll + 1, "j": self.scroll + 1,
+                         c.KEY_UP: self.scroll - 1, "k": self.scroll - 1,
+                         c.KEY_LEFT: 0, c.KEY_HOME: 0, c.KEY_RIGHT: 10 ** 9, c.KEY_END: 10 ** 9}
+                if key in moves:
+                    self.scroll = max(moves[key], 0)
 
 
 def interactive_terminal():

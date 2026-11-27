@@ -324,11 +324,14 @@ class BrowserTest(BkTestCase):
         self.new("Visible task", "-p", "p1")
         done = self.new("Closed task")
         self.edit(done, "status: todo", "status: done")
-        code, out = self.run_browser([b"j", b"k", b"\t", b"a", b"\x1b[B", b"\x1b[6~"])
+        keys = [b"j", b"k", b"\x1b[C", b"\x1b[D",  # list: down, up, right (last), left (first)
+                b"\t", b"\x1b[B", b"\x1b[C", b"\x1b[A", b"\x1b[D",  # text: scroll down, bottom, up, top
+                b"\t", b"f", b"f", b"d"]  # back to the list, full and back, show done
+        code, out = self.run_browser(keys)
         self.assertEqual(code, 0, out)
         self.assertNotIn("Traceback", out)
         self.assertIn("Visible task", out)
-        self.assertIn("Closed task", out)  # shown after pressing a
+        self.assertIn("Closed task", out)  # shown after pressing d
 
     def test_refreshes_when_tasks_change(self):
         self.new("First task")

@@ -68,15 +68,16 @@ In a terminal, `bk` opens a two-pane browser.
 - The right pane shows the selected task, with its ID, dates and file name on top.
 
 ```
-◐ 1 Rate-limit the login endpoint after… 1/3│ in progress · p1 · created 2026-11-25 ·
-○ 2 Export orders to CSV                    │ r6rr-rate-limit-the-login-endpoint-after.md
-● 3 Dark mode for the dashboard             │
-                                            │ # Rate-limit the login endpoint after repeated failures
-                                            │
-                                            │ ## Summary
-                                            │
-                                            │ Repeated failed logins hit the database every time and
- 3 open │ ○ todo ◐ doing ● merge ✓ done ✗ dropped │ ↑↓ PgUp/PgDn  Tab:full  a:all  q:quit
+○ 1 Rate-limit the login endpoint       │ todo · p1 · created 2026-11-27 ·
+◐ 2 Export orders to CSV           1/3  │ qb6d-rate-limit-the-login-endpoint.md
+● 3 Dark mode for the dashboard         │
+                                        │ # Rate-limit the login endpoint
+                                        │
+                                        │ ## Summary
+                                        │
+                                        │ Repeated failed logins hit the database every time and
+○ todo ◐ doing ● merge ✓ done ✗ dropped │ make password guessing cheap. Limit attempts per account ▼
+ 3 open │ ↑↓ select  ←→ first/last  Tab text  f full  d show done  q quit
 ```
 
 The icons:
@@ -87,11 +88,17 @@ The icons:
 - ✗ dropped.
 
 Keys:
-- ↑↓ select a task;
-- PgUp/PgDn scroll the selected task;
-- Tab switches between the human part and the whole file;
-- `a` shows done and dropped tasks too;
-- `q` quits.
+
+| Key | List focused | Text focused |
+|---|---|---|
+| ↑ ↓ | previous / next task | scroll a line |
+| ← → | first / last task | top / bottom |
+| Tab | focus the text | focus the list |
+| f | switch the text between the human part and the whole file | same |
+| d | show or hide done and dropped tasks (hidden by default) | same |
+| q | quit | quit |
+
+The status bar shows what the keys do right now. ▲ and ▼ mean there is more text above or below.
 
 The browser refreshes by itself when task files or branches change, so you can watch an agent tick off its plan. It only shows tasks: edit the Markdown files themselves, or ask an agent.
 
