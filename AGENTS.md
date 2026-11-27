@@ -6,4 +6,4 @@
 - `bk` (`skills/af-backlog/scripts/bk`) is a single-file Python 3.8+ script with no dependencies. Run its tests with `python3 -m unittest discover -s tests`.
 - The LikeC4 templates must stay valid. Check them with `npx -y likec4 validate skills/af-architecture/templates/c4`.
 - The plugin manifests are checked with `claude plugin validate .`.
-- Design rationale is in `docs/design.md`; update it when a decision changes.
+- README.md is the only doc of this repo. Keep it in sync with what the skills, templates and `bk` actually do.

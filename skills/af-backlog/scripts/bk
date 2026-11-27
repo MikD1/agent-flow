@@ -346,7 +346,9 @@ def cmd_check(root, args):
 
 # Empty, half and full circles: not started, in progress, ready to merge.
 STATUS_ICONS = {"todo": "○", "in progress": "◐", "to merge": "●", "done": "✓", "dropped": "✗"}
-LEGEND = "○ todo ◐ doing ● merge ✓ done ✗ dropped"
+LEGENDS = ("○ todo ◐ doing ● merge ✓ done ✗ dropped",  # the first one that fits is shown
+           "○ todo ◐ doing ● merge ✓ done ✗ drop",
+           "○todo ◐doing ●merge ✓done ✗drop")
 REFRESH_MS = 2000  # how often the browser checks for changed task files and branches
 
 
@@ -476,7 +478,7 @@ class Browser:
             screen.refresh()
             return
         rows = height - 1  # the last line is the status bar
-        left = max(30, min(width * 2 // 5, 64))
+        left = max(32, min(width * 2 // 5, 64))
         right_x, right_w = left + 2, width - left - 4  # leave the last column for scroll marks
 
         # Left pane: the list, with the icon legend on its last line.
@@ -487,7 +489,8 @@ class Browser:
         for row in range(min(list_rows, len(self.tasks) - self.top)):
             index = self.top + row
             self.draw_row(row, left, self.tasks[index], index == self.selected)
-        self.put(rows - 1, 0, LEGEND, left, c.A_DIM)
+        legend = next((text for text in LEGENDS if len(text) <= left), LEGENDS[-1])
+        self.put(rows - 1, 0, legend, left, c.A_DIM)
 
         # Right pane: the selected task.
         if self.tasks:
@@ -580,7 +583,9 @@ def cmd_browse(root, args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="bk", description="agent-flow backlog: one Markdown file per task in backlog/.")
+    parser = argparse.ArgumentParser(
+        prog="bk", description="agent-flow backlog: one Markdown file per task in backlog/. Without a command, "
+                               "bk opens an interactive browser in a terminal and prints the task list otherwise.")
     sub = parser.add_subparsers(dest="command")
     ls = sub.add_parser("ls", help="print the task list (what `bk` does outside a terminal)")
     ls.add_argument("-a", "--all", action="store_true", help="include done and dropped tasks")

@@ -65,18 +65,19 @@ A task is in progress while its branch `t/<id>-<slug>` exists, and waits for you
 
 In a terminal, `bk` opens a two-pane browser.
 - The left pane lists the tasks, one line each: a status icon, the priority digit, the title, and plan progress when there is a plan.
-- The right pane shows the selected task, with its ID, dates and file name on top.
+- The right pane shows the selected task, with its status, priority, creation date and file name on top.
 
 ```
-○ 1 Rate-limit the login endpoint       │ todo · p1 · created 2026-11-27 ·
-◐ 2 Export orders to CSV           1/3  │ qb6d-rate-limit-the-login-endpoint.md
-● 3 Dark mode for the dashboard         │
-                                        │ # Rate-limit the login endpoint
-                                        │
-                                        │ ## Summary
-                                        │
-                                        │ Repeated failed logins hit the database every time and
-○ todo ◐ doing ● merge ✓ done ✗ dropped │ make password guessing cheap. Limit attempts per account ▼
+○ 1 Rate-limit the login endpoint     │ todo · p1 · created 2026-11-27 ·
+◐ 2 Export orders to CSV           1/3│ mhpi-rate-limit-the-login-endpoint.md
+● 3 Dark mode for the dashboard    2/2│
+                                      │ # Rate-limit the login endpoint
+                                      │
+                                      │ ## Summary
+                                      │
+                                      │ Repeated failed logins hit the database every time and
+                                      │ make password guessing cheap. Limit attempts per
+○ todo ◐ doing ● merge ✓ done ✗ drop  │ account and per IP.                                    ▼
  3 open │ ↑↓ select  ←→ first/last  Tab text  f full  d show done  q quit
 ```
 
@@ -144,7 +145,7 @@ If you copy the skills into a project's `.claude/skills` or `.agents/skills` ins
 /plugin install agent-flow --marketplace MikD1/agent-flow
 ```
 
-Plugin skills are namespaced, e.g. `/agent-flow:af-work`. `bk` is then available to agents through the skill folder, not on your PATH.
+Plugin skills are namespaced, e.g. `/agent-flow:af-work`. Agents find `bk` in the skill folder. To have `bk` on your own PATH too, run `./install.sh --bk` from a clone.
 
 ## Getting started
 
@@ -158,8 +159,6 @@ Plugin skills are namespaced, e.g. `/agent-flow:af-work`. `bk` is then available
 - **Project settings.** The agent-flow block in a project's AGENTS.md holds the artifacts language, test command and main branch, plus free-form overrides such as "never deploy" or "small fixes may go straight to main".
 - **One-off changes.** Tell the agent: "no review", "skip docs", "commit to main".
 - **The skills themselves.** They are short Markdown files; edit them.
-
-[docs/design.md](docs/design.md) explains why things are the way they are.
 
 ## License
 
