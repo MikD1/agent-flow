@@ -10,7 +10,7 @@ A minimal agent-driven SDLC for developers who build through coding agents and w
 
   Before a merge you read a short report and the docs diff, not the code.
 - **A plain-file backlog.** Each task is one Markdown file with a short human part (summary, decisions, outcome) and an agent part (spec, plan, log).
-- **Two entry points.** `af-brainstorm <idea>` turns an idea into tasks. `af-work <task>` takes a task through a branch, subagents, tests, review, docs and a report, and you decide on the merge.
+- **Two entry points.** `af-brainstorm <idea>` turns an idea, from a small change to a new product, into tasks. `af-work <task>` takes a task through a branch, subagents, tests, review, docs and a report, and you decide on the merge.
 - **No framework.** Five short skills in the open Agent Skills format, usable in any agent (Claude Code, Codex, Gemini CLI, Cursor, opencode...) and each usable on its own. There is no database and no MCP server.
 
 ```
@@ -22,7 +22,7 @@ idea ── af-brainstorm ──▶ backlog/k3f9-….md ── af-work ──▶
 | Skill | Use it to |
 |---|---|
 | `af-setup` | Bring a repo to the layout below. A new repo gets templates. An existing project gets an analysis first, then a change plan for your approval. Re-run it to check the docs against the code. |
-| `af-brainstorm` | Think an idea through. The agent studies the code and similar solutions and asks only questions that matter, one at a time. It compares approaches, makes HTML mockups with variants when visuals matter, and writes tasks to the backlog. |
+| `af-brainstorm` | Think an idea through, from the product (users, scenarios, features) to the technical design (data model, components). The agent studies the code and similar solutions and asks only questions that matter, one at a time. It compares approaches, shows HTML mockups or Mermaid sketches when they help, and writes tasks to the backlog. A new product or a large area goes in two stages, product then technical. Their results, `product.md` and `design.md`, are kept with a design task in the backlog, so you can stop between the stages. |
 | `af-work` | Do a task end to end: branch, implementation delegated to subagents, tests, a fresh-context review, a docs update and a short report. You decide on the merge. |
 | `af-backlog` | Capture, list, show or close tasks. Includes the `bk` tool. |
 | `af-architecture` | Build or update `docs/architecture`: the LikeC4 model with generated Mermaid views, the data model and the decisions. |
