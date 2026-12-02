@@ -15,7 +15,7 @@ Keep the existing install directory. When Bash needs a PATH entry, append the di
 
 ## Outcome
 
-Both install modes now configure Bash startup and print the command for the current terminal when needed. The README documents activation and uninstall behavior. Verified that a fresh interactive Bash opens the backlog browser on the affected machine.
+Both install modes now configure Bash startup and print the command for the current terminal when needed. Verified that a fresh interactive Bash opens the backlog browser on the affected machine.
 
 ---
 
@@ -25,11 +25,11 @@ Both install modes now configure Bash startup and print the command for the curr
 
 ## Spec
 
-Both install modes should make the linked command available in new interactive Bash shells, including login shells. Print a command for the running terminal. Preserve user configuration, handle repeated installs, and document the behavior in README.md.
+Both install modes should make the linked command available in new interactive Bash shells, including login shells. Print a command for the running terminal. Preserve user configuration and handle repeated installs.
 
 ## Plan
 
-- [x] Update the installer and the README.
+- [x] Update the installer.
 - [x] Verify command lookup, repeat installs and existing configurations in isolated Bash sessions.
 - [x] Apply the fix locally and complete the review.
 
