@@ -135,6 +135,14 @@ git clone https://github.com/MikD1/agent-flow.git
 cd agent-flow && ./install.sh        # ./install.sh --uninstall to remove
 ```
 
+If Bash is your login shell, the installer configures `~/.bashrc` and your Bash login profile to append `~/.local/bin` whenever it is missing from `PATH`. If your current terminal cannot find `bk` yet, run the command printed by the installer.
+
+```bash
+export PATH="$PATH:$HOME/.local/bin"
+```
+
+For other shells, add `~/.local/bin` to your shell's `PATH` or run `~/.local/bin/bk` directly. Uninstalling removes the symlinks and keeps the shared `PATH` setting.
+
 To update, run `git pull`.
 
 If you copy the skills into a project's `.claude/skills` or `.agents/skills` instead, install just the command with `./install.sh --bk`. It works in any repository, because `bk` finds the backlog from the current directory.

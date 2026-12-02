@@ -43,13 +43,51 @@ unlink_ours() { # unlink_ours <target>
   fi
 }
 
+add_bash_path() {
+  local file="$1" marker='# agent-flow: add ~/.local/bin to PATH for bk'
+  if [ -f "$file" ] && grep -Fqx "$marker" "$file"; then
+    return
+  fi
+  if {
+    printf '\n%s\n' "$marker"
+    cat <<'EOF'
+case ":${PATH-}:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="${PATH:+$PATH:}$HOME/.local/bin" ;;
+esac
+EOF
+  } >> "$file"; then
+    echo "updated $file"
+  else
+    echo "could not update $file: add $BIN_DIR to PATH there to use bk" >&2
+  fi
+}
+
 install_bk() {
+  local profile candidate hint
   mkdir -p "$BIN_DIR"
   link "$REPO/skills/af-backlog/scripts/bk" "$BIN_DIR/bk"
-  case ":$PATH:" in
-    *":$BIN_DIR:"*) ;;
-    *) echo "note: $BIN_DIR is not on PATH; add it to use bk directly" >&2 ;;
+  if [[ ! "$BIN_DIR/bk" -ef "$REPO/skills/af-backlog/scripts/bk" ]]; then
+    return
+  fi
+  case "${SHELL:-}" in
+    bash|*/bash)
+      add_bash_path "$HOME/.bashrc"
+      profile="$HOME/.profile"
+      for candidate in "$HOME/.bash_profile" "$HOME/.bash_login"; do
+        if [[ -f "$candidate" && -r "$candidate" ]]; then
+          profile="$candidate"
+          break
+        fi
+      done
+      add_bash_path "$profile"
+      hint=$'To use bk in this terminal, run:\n  export PATH="$PATH:$HOME/.local/bin"'
+      ;;
+    *) hint="Add $BIN_DIR to your shell's PATH to use bk, or run \"$BIN_DIR/bk\" directly." ;;
   esac
+  if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
+    printf '%s\n' "$hint" >&2
+  fi
 }
 
 case "${1:-}" in
