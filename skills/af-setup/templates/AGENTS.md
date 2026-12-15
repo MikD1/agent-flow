@@ -17,12 +17,11 @@ Rules:
 - Record decisions that are costly to reverse in `docs/architecture/decisions.md`.
 - Work outside the current task goes to the backlog as a new task.
 - Language: write every artifact (code, comments, docs, backlog tasks, commit messages, PR descriptions) in the artifacts language below. Talk to the developer in the language of their request, unless they ask otherwise.
-- Skills:
-  - af-brainstorm: idea to task;
-  - af-work: task to branch and report;
-  - af-backlog;
-  - af-architecture;
-  - af-setup.
+- Choose the skill that fits the request.
+  - `af-brainstorm` takes an idea to a product description or tasks.
+  - `af-mockups` turns a brief into a clickable prototype.
+  - `af-work` takes a task through implementation and review.
+  - `af-backlog`, `af-architecture` and `af-setup` handle the backlog, architecture and project setup.
 
 ### Project settings
 

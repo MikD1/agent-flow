@@ -10,11 +10,19 @@ A minimal agent-driven SDLC for developers who build through coding agents and w
 
   Before a merge you read a short report and the docs diff, not the code.
 - **A plain-file backlog.** Each task is one Markdown file with a short human part (summary, decisions, outcome) and an agent part (spec, plan, log).
-- **Two entry points.** `af-brainstorm <idea>` turns an idea, from a small change to a new product, into tasks. `af-work <task>` takes a task through a branch, subagents, tests, review, docs and a report, and you decide on the merge.
-- **No framework.** Five short skills in the open Agent Skills format, usable in any agent (Claude Code, Codex, Gemini CLI, Cursor, opencode...) and each usable on its own. There is no database and no MCP server.
+- **Start where you are.** `af-brainstorm <idea>` can stop at a product description or take an idea through technical design to tasks. `af-mockups` lets you try the interface before implementation. `af-work <task>` takes a task through a branch, subagents, tests, review, docs and a report, and you decide on the merge.
+- **No framework.** Six short skills in the open Agent Skills format, usable in any agent (Claude Code, Codex, Gemini CLI, Cursor, opencode...) and each usable on its own. There is no database and no MCP server.
 
-```
-idea ── af-brainstorm ──▶ backlog/k3f9-….md ── af-work ──▶ branch t/k3f9-… ──▶ report: "Merge?" ──▶ you
+```mermaid
+flowchart TD
+    brainstorm["Explore an idea<br/>af-brainstorm"] -->|Product or large feature| brief[product.md]
+    brief -.->|af-mockups · optional| prototype[mockup.html]
+    brief --> design["Technical design<br/>design.md"]
+    prototype --> design
+    design --> task["Backlog task<br/>backlog/k3f9-….md"]
+    brainstorm -->|Small change| task
+    task -->|af-work| branch["Task branch<br/>t/k3f9-…"]
+    branch -->|Tests, review and docs| decision(["Read the report<br/>Decide on the merge"])
 ```
 
 ## Skills
@@ -22,7 +30,8 @@ idea ── af-brainstorm ──▶ backlog/k3f9-….md ── af-work ──▶
 | Skill | Use it to |
 |---|---|
 | `af-setup` | Bring a repo to the layout below. A new repo gets templates. An existing project gets an analysis first, then a change plan for your approval. Re-run it to check the docs against the code. |
-| `af-brainstorm` | Think an idea through, from the product (users, scenarios, features) to the technical design (data model, components). The agent studies the code and similar solutions and asks only questions that matter, one at a time. It compares approaches, shows HTML mockups or Mermaid sketches when they help, and writes tasks to the backlog. A new product or a large area goes in two stages, product then technical. Their results, `product.md` and `design.md`, are kept with a design task in the backlog, so you can stop between the stages. |
+| `af-brainstorm` | Explore a product one decision at a time and keep an agreed draft for mockups and technical design. A full design for a new product or large area goes through `product.md` and `design.md` before creating tasks. A smaller change can go straight through to a task in one session. |
+| `af-mockups` | Turn a brief into a clickable HTML prototype. Compare design choices, try the main flows and refine the same file together. |
 | `af-work` | Do a task end to end: branch, implementation delegated to subagents, tests, a fresh-context review, a docs update and a short report. You decide on the merge. |
 | `af-backlog` | Capture, list, show or close tasks. Includes the `bk` tool. |
 | `af-architecture` | Build or update `docs/architecture`: the LikeC4 model with generated Mermaid views, the data model and the decisions. |
@@ -135,7 +144,7 @@ git clone https://github.com/MikD1/agent-flow.git
 cd agent-flow && ./install.sh        # ./install.sh --uninstall to remove
 ```
 
-To update, run `git pull`.
+To update, run `git pull`. Run `./install.sh` again to link newly added skills.
 
 If you copy the skills into a project's `.claude/skills` or `.agents/skills` instead, install just the command with `./install.sh --bk`. It works in any repository, because `bk` finds the backlog from the current directory.
 
@@ -150,9 +159,10 @@ Plugin skills are namespaced, e.g. `/agent-flow:af-work`. Agents find `bk` in th
 ## Getting started
 
 1. Open your project in an agent and run `af-setup`.
-2. Run `af-brainstorm` with an idea. Answer a few questions and get a task.
-3. Run `af-work <id>`. The agent works on a branch and comes back with a report and "Merge?".
-4. Run `bk` to see what's next.
+2. Run `af-brainstorm` with an idea. Stop at a product description or continue to tasks.
+3. Optionally run `af-mockups` to try the interface before technical design or implementation.
+4. When you have a task, run `af-work <id>`. The agent works on a branch and comes back with a report and "Merge?".
+5. Run `bk` to see what's next.
 
 ## Customizing
 

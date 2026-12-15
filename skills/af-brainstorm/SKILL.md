@@ -1,28 +1,29 @@
 ---
 name: af-brainstorm
-description: Think an idea through with the developer before any code is written, from the product (users, scenarios, features, scope) to the technical design (data model, components, integrations). Study the code and similar solutions, ask only the questions that matter, one at a time, compare approaches, show HTML mockups or diagrams when they help, and turn the result into tasks in the backlog. Use when the developer wants to brainstorm, explore, or design a feature, change, or product. Works on its own, even outside an agent-flow project.
+description: Brainstorm a product, feature, or change with the developer before implementation. Use for interactive product discovery, a product brief for mockups and later technical design, or a full design leading to backlog tasks. Study comparable solutions, ask one question at a time, and record agreed decisions as you go. Works outside agent-flow projects too.
 ---
 
 # af-brainstorm
 
-Goal: the developer knows what they want, and an agent can build it without guessing. Result: one or more tasks in backlog/, each with a short human part and a detailed agent part.
+Agree on what to build and why. The requested outcome determines where to stop.
 
-**Language.** Write artifacts (files, code comments, commit messages) in English, or in the artifacts language set in AGENTS.md. Talk to the developer in the language of their request, unless they ask otherwise.
+**Language.** Talk to the developer in the language of their request. Use the artifact language in AGENTS.md, defaulting to English. Follow explicit language requests for either.
 
 Don't write production code here. Throwaway mockups, or a spike the developer agreed to, are fine.
 
 `bk` is the backlog tool from af-backlog. If `bk` isn't on PATH, it is `../af-backlog/scripts/bk` relative to this skill's folder.
 
-## Size
+## Choose the outcome
 
-Pick one and tell the developer which:
+State the path briefly. Read any existing draft, agreed prototype or design task first and resume at the next open decision. Skip stages already agreed.
 
-- **A feature or a change:** one pass through steps 1–6, usually in one session.
-- **A new product or a large area:** two stages, product first. Each stage is a pass through steps 1–5 and ends in a file the developer agrees to. Step 6 comes once, at the end.
-  1. **Product:** the users, their scenarios, the features, what the first version includes and leaves out. No technology yet. Result: a short `product.md` in product language.
-  2. **Technical**, built on the agreed product.md: data model, components, integrations, key technical decisions. Result: `design.md`.
+- **Product description only.** When the developer wants to work out product behaviour for mockups or later technical design, run the product stage and stop with the reviewed document. Use the requested output path, an existing product draft or, by default, `product.md` in the project root. Skip backlog tasks, commits and technical design unless requested.
+- **A feature or change through to tasks.** Use steps 1–6, usually in one session.
+- **A new product or large area through to tasks.** Run the product stage first. After agreement on `product.md`, use steps 1–5 for technical design in `design.md` (data model, components, integrations, key decisions). Run step 6 once, after both stages.
 
-For a large idea in a project with a backlog, start with a design task: `bk new "Design: <idea>"`. Its folder `backlog/<id>-<slug>/` holds product.md, design.md, mockups and research notes. Its Summary says what is being designed, its Decisions get the key decisions of both stages, and its Spec says it is done with af-brainstorm, not af-work. Its Plan has one checkbox per stage and one for writing the tasks. Commit after each stage. The developer may stop between stages; given the ID of a design task, resume from its Plan.
+**Product stage.** Read [product-stage.md](product-stage.md) in this skill's folder before the first question. Use step 1 for research and the product guide in place of steps 2–5 for this stage. The developer can stop here and resume later.
+
+**Tracking a full two-stage design.** If the project uses a backlog and the developer wants tasks, start with `bk new "Design: <idea>"` unless resuming an existing task. Keep the two drafts, mockups and research in `backlog/<id>-<slug>/`. Fill Summary with the goal, Decisions with the choices from each stage, and Spec with instructions to continue via af-brainstorm. Give Plan one checkbox per stage and one for writing tasks. Update the task and commit its files after each agreed stage. Resume by ID from its Plan and drafts. For an untracked design, keep the drafts in the project root or the requested location.
 
 ## 1. Understand before asking
 
@@ -39,7 +40,7 @@ For a large idea in a project with a backlog, start with a design task: `bk new 
 
 ## 3. Show when telling isn't enough
 
-- If a decision is visual or about interaction (screens, layouts, flows, reports), offer an HTML mockup with variants; see `mockups.md`. Don't make one by default.
+- For a single visual decision, offer a [quick HTML sketch](mockups.md). Use af-mockups when the developer wants a clickable prototype as the deliverable.
 - For data and structure, sketch in Mermaid: an erDiagram for the data, a flowchart for components and their links. Put the sketch in design.md, or in the Spec for a feature. It is a sketch; af-architecture builds the real model once the code exists.
 
 ## 4. Approaches
@@ -54,7 +55,7 @@ For larger designs, and always after the technical stage, first give the draft t
 
 ## 6. Write the tasks
 
-If the project has no backlog/, or the developer wants something else, don't create one: deliver the same content as a short design doc, in the chat or in a file the developer names. For a large idea, keep product.md and design.md where the developer says.
+If the project has no `backlog/` or the developer declined tasks, stop with the agreed design. For a feature, deliver it in the chat or the requested file. For a large idea, link to the completed drafts.
 
 Otherwise create tasks with `bk new` (af-backlog). Fill in each one:
 
