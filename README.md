@@ -17,9 +17,9 @@ A minimal agent-driven SDLC for developers who build through coding agents and w
 flowchart TD
     brainstorm["Explore an idea<br/>af-brainstorm"] -->|Product or large feature| brief[product.md]
     brief -.->|af-mockups · optional| prototype[mockup.html]
-    brief --> design["Technical design<br/>design.md"]
-    prototype --> design
-    design --> task["Backlog task<br/>backlog/k3f9-….md"]
+    brief -->|af-brainstorm| design["Technical design<br/>design.md"]
+    prototype -->|af-brainstorm| design
+    design -->|af-brainstorm| task["Backlog task<br/>backlog/k3f9-….md"]
     brainstorm -->|Small change| task
     task -->|af-work| branch["Task branch<br/>t/k3f9-…"]
     branch -->|Tests, review and docs| decision(["Read the report<br/>Decide on the merge"])
@@ -30,7 +30,7 @@ flowchart TD
 | Skill | Use it to |
 |---|---|
 | `af-setup` | Bring a repo to the layout below. A new repo gets templates. An existing project gets an analysis first, then a change plan for your approval. Re-run it to check the docs against the code. |
-| `af-brainstorm` | Explore a product one decision at a time and keep an agreed draft for mockups and technical design. A full design for a new product or large area goes through `product.md` and `design.md` before creating tasks. A smaller change can go straight through to a task in one session. |
+| `af-brainstorm` | Work out product behaviour in `product.md` and technical design in `design.md`, one decision at a time. Stop after either stage, resume from an agreed brief or prototype, or continue to backlog tasks. A small change can go straight to a task. |
 | `af-mockups` | Turn a brief into a clickable HTML prototype. Compare design choices, try the main flows and refine the same file together. |
 | `af-work` | Do a task end to end: branch, implementation delegated to subagents, tests, a fresh-context review, a docs update and a short report. You decide on the merge. |
 | `af-backlog` | Capture, list, show or close tasks. Includes the `bk` tool. |
@@ -159,10 +159,12 @@ Plugin skills are namespaced, e.g. `/agent-flow:af-work`. Agents find `bk` in th
 ## Getting started
 
 1. Open your project in an agent and run `af-setup`.
-2. Run `af-brainstorm` with an idea. Stop at a product description or continue to tasks.
-3. Optionally run `af-mockups` to try the interface before technical design or implementation.
-4. When you have a task, run `af-work <id>`. The agent works on a branch and comes back with a report and "Merge?".
-5. Run `bk` to see what's next.
+2. Run `af-brainstorm` with an idea. For a new product, start with `product.md`. A small change can go straight to a task.
+3. Optionally run `af-mockups` to try the interface in `mockup.html`.
+4. Return to `af-brainstorm` for technical design. The agent walks through the agreed scenarios with you and updates `design.md` after each decision.
+5. Once you agree on the design, ask `af-brainstorm` to turn it into backlog tasks. If you asked for tasks from the start, you can resume the design at any point with `af-brainstorm <design-task-id>`.
+6. Run `af-work <id>` on an implementation task. The agent works on a branch and comes back with a report and "Merge?".
+7. Run `bk` to see what's next.
 
 ## Customizing
 

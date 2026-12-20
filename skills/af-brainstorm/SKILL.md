@@ -1,6 +1,6 @@
 ---
 name: af-brainstorm
-description: Brainstorm a product, feature, or change with the developer before implementation. Use for interactive product discovery, a product brief for mockups and later technical design, or a full design leading to backlog tasks. Study comparable solutions, ask one question at a time, and record agreed decisions as you go. Works outside agent-flow projects too.
+description: Brainstorm a product, feature, or change with the developer before implementation. Use to write a product brief (product.md), work out a technical design (design.md) from an agreed brief or mockup, or turn the design into backlog tasks. Study comparable solutions, ask one question at a time, and record agreed decisions as you go. Works outside agent-flow projects too.
 ---
 
 # af-brainstorm
@@ -17,13 +17,22 @@ Don't write production code here. Throwaway mockups, or a spike the developer ag
 
 State the path briefly. Read any existing draft, agreed prototype or design task first and resume at the next open decision. Skip stages already agreed.
 
-- **Product description only.** When the developer wants to work out product behaviour for mockups or later technical design, run the product stage and stop with the reviewed document. Use the requested output path, an existing product draft or, by default, `product.md` in the project root. Skip backlog tasks, commits and technical design unless requested.
+- **Product description only.** Run the product stage and stop with `product.md`, ready for mockups or technical design.
+- **Technical design only.** Start from the agreed product description and any prototype, including after af-mockups. Run the technical stage and stop with the reviewed `design.md`.
+- **A new product or large area through to tasks.** Run the product stage, get agreement on `product.md`, then run the technical stage. Run step 6 once, after agreement on `design.md`.
 - **A feature or change through to tasks.** Use steps 1–6, usually in one session.
-- **A new product or large area through to tasks.** Run the product stage first. After agreement on `product.md`, use steps 1–5 for technical design in `design.md` (data model, components, integrations, key decisions). Run step 6 once, after both stages.
 
-**Product stage.** Read [product-stage.md](product-stage.md) in this skill's folder before the first question. Use step 1 for research and the product guide in place of steps 2–5 for this stage. The developer can stop here and resume later.
+For untracked drafts, use the requested path, an existing draft or the project root, in that order. Skip backlog tasks and commits unless requested.
 
-**Tracking a full two-stage design.** If the project uses a backlog and the developer wants tasks, start with `bk new "Design: <idea>"` unless resuming an existing task. Keep the two drafts, mockups and research in `backlog/<id>-<slug>/`. Fill Summary with the goal, Decisions with the choices from each stage, and Spec with instructions to continue via af-brainstorm. Give Plan one checkbox per stage and one for writing tasks. Update the task and commit its files after each agreed stage. Resume by ID from its Plan and drafts. For an untracked design, keep the drafts in the project root or the requested location.
+**Tracking a full two-stage design.** If the project uses a backlog and the developer wants tasks, start with `bk new "Design: <idea>"` unless resuming an existing task. Keep the two drafts, mockups and research in `backlog/<id>-<slug>/`. Fill Summary with the goal, Decisions with the choices from each stage, and Spec with instructions to continue via af-brainstorm. Give Plan one checkbox per stage and one for writing tasks. Update the task and commit its files after each agreed stage. Resume by ID from its Plan and drafts.
+
+## Work on either draft
+
+Read the relevant guide before starting each stage. For `product.md`, use step 1 for research, then follow [product-stage.md](product-stage.md) in place of steps 2–5. For `design.md`, follow [technical-stage.md](technical-stage.md) with steps 1–5.
+
+- **Follow a scenario.** Pick the next decision that affects it. Offer a concrete recommendation and explain the trade-off in terms the developer can check. Let them redirect the discussion.
+- **Ask one focused question and wait.** If they ask why, explain and leave the proposal open. If they push back, check it against the scenario and adjust when warranted.
+- **Write as you go.** Create the draft with the first settled material. Keep proposals in conversation until agreed. A clear answer is enough. Update the same file after each decision, replacing stale details throughout and preserving unrelated edits. In the same reply, briefly say what changed, link to the section when possible and move to the next open decision.
 
 ## 1. Understand before asking
 
@@ -45,7 +54,7 @@ State the path briefly. Read any existing draft, agreed prototype or design task
 
 ## 4. Approaches
 
-When there are real alternatives, present 2–3 in a separate message: the idea of each, its trade-offs, your recommendation. Skip this when one approach is obviously right.
+When there are real alternatives, compare 2–3 ways to handle the same scenario. Explain the trade-offs and recommend one. Skip this when one approach is obviously right.
 
 ## 5. Agree
 
